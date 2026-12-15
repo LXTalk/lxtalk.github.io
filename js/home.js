@@ -385,6 +385,10 @@ export function createHome({ supabase, toast, onLogout, onOpenChat, push }) {
       b.classList.toggle('active', b.dataset.tab === name));
     $('#home-title').textContent = TITLES[name];
     if (name !== 'me') window.scrollTo(0, 0);
+    // 申請・友達タブを開いたら、その通知をログイン中のすべての端末から消す(失敗しても何もしない)
+    if (me && (name === 'requests' || name === 'friends')) {
+      Promise.resolve(supabase.rpc('ack_notifications', { p_what: name })).catch(() => {});
+    }
   }
 
   function wire() {
