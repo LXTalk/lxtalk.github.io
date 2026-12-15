@@ -1,6 +1,6 @@
 // LXTalk Service Worker: ①アプリ本体のキャッシュ(オフラインでも画面を開ける) ②Web Push
 // 個人データ(メッセージ・ファイル・認証・API応答)は一切キャッシュしない。
-const CACHE = 'lxtalk-shell-v8';
+const CACHE = 'lxtalk-shell-v9';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/config.js', 'js/validate.js', 'js/home.js', 'js/chat.js', 'js/push.js', 'js/filetype.js', 'js/uuid.js', 'js/format.js', 'js/group.js', 'js/avatar.js', 'js/share.js',
@@ -96,6 +96,22 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; } catch { d = {}; }
   const title = typeof d.title === 'string' && d.title ? d.title.slice(0, 60) : 'LXTalk';
   const body = typeof d.body === 'string' ? d.body.slice(0, 120) : '';
+  // 他の端末で確認された通知を消す指示(サーバーから)。何も表示しない
+  if (d.kind === 'clear') {
+    const ctag = typeof d.tag === 'string' ? d.tag.slice(0, 80) : '';
+    event.waitUntil((async () => {
+      if (!ctag) return;
+      const close = async () => { for (const n of await self.registration.getNotifications({ tag: ctag })) n.close(); };
+      await close();
+      // ブラウザは push ごとに通知の表示を求める(出さないと「バックグラウンドで更新」が出る)ため、
+      // 画面を見ていない時は、同じtagで無音の通知を出してすぐ閉じる
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (list.some((c) => c.visibilityState === 'visible')) return;
+      try { await self.registration.showNotification('LXTalk', { tag: ctag, silent: true }); } catch { /* 無視 */ }
+      await close();
+    })());
+    return;
+  }
   const tag = typeof d.tag === 'string' && d.tag ? d.tag.slice(0, 80) : undefined;
   event.waitUntil((async () => {
     // アプリを見ている最中は、画面側で反映されるため通知は出さない
