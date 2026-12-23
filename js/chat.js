@@ -3,6 +3,7 @@ import { labelFromName, mediaKind, describeFile, formatSize } from './filetype.j
 import { uuid } from './uuid.js';
 import { fmtDate } from './format.js';
 import { createGroupUI } from './group.js';
+import { closeNotifications } from './notify.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -311,6 +312,7 @@ export function createChat({ supabase, toast, onClose, onGroupsChanged = () => {
   // 画面を見ているときだけ既読にする(連続呼び出しは間引く)
   function markRead() {
     if (!convId || document.visibilityState !== 'visible') return;
+    closeNotifications(['msg-' + convId, 'group-' + convId]);   // 見ている会話の通知は、この端末から消す
     const wait = 1500 - (Date.now() - lastMark);
     if (wait > 0) {
       if (!markTimer) markTimer = setTimeout(() => { markTimer = null; markRead(); }, wait);

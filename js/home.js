@@ -1,5 +1,6 @@
 // ログイン後のホーム(友達・申請・検索・プロフィール)
 // ユーザー入力(表示名など)は必ず textContent で描画し、innerHTML は使わない(XSS対策)
+import { closeNotifications } from './notify.js';
 import { uuid } from './uuid.js';
 import { fmtDate } from './format.js';
 import { createGroupUI } from './group.js';
@@ -386,6 +387,8 @@ export function createHome({ supabase, toast, onLogout, onOpenChat, push }) {
     $('#home-title').textContent = TITLES[name];
     if (name !== 'me') window.scrollTo(0, 0);
     // 申請・友達タブを開いたら、その通知をログイン中のすべての端末から消す(失敗しても何もしない)
+    if (name === 'requests') closeNotifications(['friend-request']);
+    if (name === 'friends') closeNotifications(['friend-accepted']);
     if (me && (name === 'requests' || name === 'friends')) {
       Promise.resolve(supabase.rpc('ack_notifications', { p_what: name })).catch(() => {});
     }
